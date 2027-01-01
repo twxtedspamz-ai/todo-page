@@ -3,34 +3,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>To-do</title>
+<style>
+  :root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif; }
+  body { max-width: 32rem; margin: 2rem auto; padding: 0 1rem; }
+  form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+  form label { flex: 1; }
+  input:not([type]) { display: block; width: 100%; box-sizing: border-box; }
+  input:not([type]), button { font: inherit; padding: .4rem .7rem; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; gap: .5rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid #8886; }
+  li label { flex: 1; overflow-wrap: anywhere; }
+  :checked + span { text-decoration: line-through; opacity: .7; }
+</style>
 <h1>To-do</h1>
 <form>
   <label>New task <input required></label>
   <button>Add</button>
 </form>
+<p role="status"></p>
 <ul></ul>
+<button id="clear">Clear finished</button>
 <script>
   const input = document.querySelector("input");
   const list = document.querySelector("ul");
-  const tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+  const status = document.querySelector("[role=status]");
+  // The first version saved plain strings.
+  let tasks = JSON.parse(localStorage.getItem("tasks") || "[]")
+    .map((task) => typeof task === "string" ? { text: task, done: false } : task);
+
+  function save() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+    status.textContent = tasks.filter((task) => !task.done).length + " left";
+  }
 
   function render() {
-    localStorage.setItem("tasks", JSON.stringify(tasks));
-    list.replaceChildren(...tasks.map((task, i) => {
+    save();
+    list.replaceChildren(...tasks.map((task) => {
       const item = document.createElement("li");
-      const done = document.createElement("button");
-      done.textContent = "Done";
-      done.setAttribute("aria-label", "Done: " + task);
-      done.onclick = () => { tasks.splice(i, 1); render(); };
-      item.append(task + " ", done);
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      const text = document.createElement("span");
+      const remove = document.createElement("button");
+      box.type = "checkbox";
+      box.checked = task.done;
+      box.onchange = () => { task.done = box.checked; save(); };
+      text.textContent = task.text;
+      label.append(box, " ", text);
+      remove.textContent = "Delete";
+      remove.setAttribute("aria-label", "Delete " + task.text);
+      remove.onclick = () => { tasks = tasks.filter((other) => other !== task); render(); };
+      item.append(label, remove);
       return item;
     }));
   }
 
   document.querySelector("form").onsubmit = (event) => {
     event.preventDefault();
-    tasks.push(input.value);
+    const text = input.value.trim();
+    if (text) tasks.push({ text, done: false });
     input.value = "";
+    render();
+  };
+  document.querySelector("#clear").onclick = () => {
+    tasks = tasks.filter((task) => !task.done);
     render();
   };
   render();
