@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>To-do</title>
+<h1>To-do</h1>
+<form>
+  <label>New task <input required></label>
+  <button>Add</button>
+</form>
+<ul></ul>
+<script>
+  const input = document.querySelector("input");
+  const list = document.querySelector("ul");
+  const tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+
+  function render() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+    list.replaceChildren(...tasks.map((task, i) => {
+      const item = document.createElement("li");
+      const done = document.createElement("button");
+      done.textContent = "Done";
+      done.setAttribute("aria-label", "Done: " + task);
+      done.onclick = () => { tasks.splice(i, 1); render(); };
+      item.append(task + " ", done);
+      return item;
+    }));
+  }
+
+  document.querySelector("form").onsubmit = (event) => {
+    event.preventDefault();
+    tasks.push(input.value);
+    input.value = "";
+    render();
+  };
+  render();
+</script>
+</html>
